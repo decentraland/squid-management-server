@@ -15,11 +15,25 @@ export async function listSquidsHandler(context: Pick<HandlerContextWithPath<'sq
   }
 }
 
+// Squid ECS service names, e.g. "marketplace-squid-server-a-blue-92e812a".
+const SQUID_SERVICE_NAME_RE = /^[a-z0-9-]+-squid-server-[a-z0-9-]+$/
+
+const invalidServiceNameResponse = {
+  status: StatusCode.BAD_REQUEST,
+  body: {
+    message: 'Invalid squid service name. Expected format: <project>-squid-server-<slot>.'
+  }
+}
+
 export async function stopSquidHandler(context: Pick<HandlerContextWithPath<'squids', '/squids/:id/stop'>, 'params' | 'components'>) {
   const {
     components: { squids },
     params: { id }
   } = context
+
+  if (!SQUID_SERVICE_NAME_RE.test(id)) {
+    return invalidServiceNameResponse
+  }
 
   try {
     await squids.downgrade(id)
@@ -81,6 +95,10 @@ export async function promoteSquidHandler(context: Pick<HandlerContextWithPath<'
     components: { squids },
     params: { id }
   } = context
+
+  if (!SQUID_SERVICE_NAME_RE.test(id)) {
+    return invalidServiceNameResponse
+  }
 
   try {
     await squids.promote(id)
