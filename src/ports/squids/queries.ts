@@ -30,6 +30,7 @@ export function escapeIdentifier(value: string): string {
 export const getPromoteQuery = (serviceName: string, schemaName: string, project: string): SQLStatement => {
   const safeServiceName = escapeLiteral(serviceName)
   const safeProjectName = escapeLiteral(project)
+  const safeSchemaName = escapeLiteral(schemaName)
 
   return SQL`
       DO $$
@@ -57,22 +58,22 @@ export const getPromoteQuery = (serviceName: string, schemaName: string, project
           SQL`;
         
         -- Rename the old schema
-        EXECUTE format('ALTER SCHEMA %I RENAME TO %I', '`
-            .append(schemaName)
+        EXECUTE format('ALTER SCHEMA %I RENAME TO %I', `
+            .append(safeSchemaName)
             .append(
-              SQL`', old_schema_name);
+              SQL`, old_schema_name);
         
         -- Rename the new schema to the desired name
-        EXECUTE format('ALTER SCHEMA %I RENAME TO %I', new_schema_name, '`
-                .append(schemaName)
+        EXECUTE format('ALTER SCHEMA %I RENAME TO %I', new_schema_name, `
+                .append(safeSchemaName)
                 .append(
-                  SQL`');
+                  SQL`);
         
         -- Update the search path for the user
-        EXECUTE format('ALTER USER %I SET search_path TO %I', writer_user, '`
-                    .append(schemaName)
+        EXECUTE format('ALTER USER %I SET search_path TO %I', writer_user, `
+                    .append(safeSchemaName)
                     .append(
-                      SQL`');
+                      SQL`);
         
         SELECT db_user INTO old_user 
         FROM public.indexers 
